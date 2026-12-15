@@ -1,111 +1,83 @@
 # SIRUT – Sistema Inteligente de Ruteo y Distribución
 
-Prototipo académico de planificación de rutas con comparación entre una secuencia de referencia por vecino más cercano y una solución generada por VROOM. La aplicación está desarrollada con Streamlit.
+SIRUT es un prototipo académico de planificación y optimización de rutas de distribución, desarrollado en Python mediante Streamlit. El sistema compara una secuencia de referencia calculada mediante el algoritmo del vecino más cercano con una solución de asignación y ruteo generada por VROOM, utilizando matrices de tiempos y distancias proporcionadas por OSRM.
 
-## Contenido del repositorio
+La aplicación permite configurar una flota de vehículos, establecer capacidades individuales, procesar pedidos desde archivos CSV, visualizar las rutas y exportar los resultados a Excel.
 
-- `app.py`: aplicación principal.
-- `data/pedidos_sinteticos.csv`: cinco pedidos demostrativos con datos y coordenadas sintéticos.
-- `requirements.txt`: dependencias de Python.
-- `.gitignore`: exclusión de archivos temporales, entornos y secretos locales.
+## 1. Contenido del repositorio
 
-## Alcance funcional
+- `app.py`: aplicación principal desarrollada en Python y Streamlit.
+- `data/pedidos_sinteticos.csv`: conjunto de 30 pedidos demostrativos con identificadores, destinos, coordenadas, cargas y tiempos de servicio sintéticos.
+- `requirements.txt`: dependencias necesarias para ejecutar la aplicación.
+- `.gitignore`: reglas para excluir archivos temporales, entornos virtuales y archivos locales sensibles.
 
-- Permite cargar pedidos desde un archivo CSV.
-- Incluye un conjunto de cinco pedidos sintéticos para demostración.
-- Consulta OSRM para obtener matrices de duración y distancia de la red vial. Si OSRM no responde, la aplicación puede utilizar una matriz geodésica aproximada, que se identifica como tal y no equivale a tiempos reales de carretera.
-- Envía a VROOM los pedidos, las capacidades individuales de los vehículos y las matrices de duración y distancia.
-- Permite configurar entre 1 y 20 vehículos, con capacidad individual.
-- Compara la solución VROOM con una ruta de referencia calculada mediante vecino más cercano.
-- Calcula la duración operativa de cada ruta como conducción más tiempo de servicio.
-- Presenta resultados en pantalla y permite exportar la comparación a Excel.
+## 2. Alcance funcional
 
-La referencia por vecino más cercano concentra todos los pedidos en una sola ruta y puede no ser factible cuando la demanda supera la capacidad de un vehículo. La solución VROOM distribuye los pedidos entre los vehículos disponibles según las capacidades configuradas. Por ello, la comparación debe interpretarse considerando esta diferencia de alcance.
+La aplicación incorpora las siguientes funcionalidades:
 
-Esta versión no implementa ventanas horarias individuales por cliente, tráfico histórico ni restricciones operativas que no estén representadas en los datos de entrada. El mapa conecta los puntos mediante segmentos rectos y no representa la geometría vial detallada.
+- Carga de pedidos mediante archivos CSV.
+- Conjunto de demostración de 30 pedidos sintéticos.
+- Validación de registros, coordenadas, cargas y tiempos de servicio.
+- Configuración de una flota de entre 1 y 20 vehículos, con capacidad individual configurable.
+- Consulta de OSRM para obtener matrices de duración y distancia de la red vial.
+- Generación de una matriz geodésica aproximada como mecanismo de respaldo cuando OSRM no responde.
+- Envío de pedidos, capacidades y matrices personalizadas al motor de optimización VROOM.
+- Comparación de la solución VROOM con una secuencia de referencia calculada mediante vecino más cercano.
+- Cálculo de la duración operativa de cada ruta considerando el tiempo de conducción y el tiempo de servicio de los pedidos asignados.
+- Visualización de las secuencias de atención, indicadores y recorridos en un mapa.
+- Exportación de los datos de entrada y de los resultados a archivos Excel.
 
-## Datos demostrativos y confidencialidad
+## 3. Arquitectura de funcionamiento
 
-El archivo incluido `data/pedidos_sinteticos.csv` contiene cinco pedidos de demostración. Sus identificadores, destinos, coordenadas, cargas y tiempos de servicio son sintéticos. No representan operaciones, clientes ni ubicaciones reales de la empresa estudiada.
+SIRUT utiliza tres componentes principales:
 
-Antes de publicar, verifica que los archivos CSV adicionales que cargues, las capturas, los registros y el historial del repositorio tampoco contengan datos reales, nombres de clientes, direcciones, credenciales, tokens ni información interna de la empresa.
+**Streamlit y Python.** Constituyen la interfaz de usuario y la lógica de procesamiento. Gestionan los datos de entrada, la configuración de vehículos, las solicitudes a los servicios externos y la presentación de resultados.
 
-## Requisitos
+**OSRM (Open Source Routing Machine).** Proporciona las matrices de duración y distancia entre el depósito y los destinos, utilizando información de la red vial disponible en el servicio consultado.
 
-- Python 3.10 o superior.
-- Docker Desktop para ejecutar VROOM localmente.
-- Conexión a internet para consultar el servicio OSRM configurado por defecto, salvo que se configure otro endpoint accesible.
+**VROOM (Vehicle Routing Open-source Optimization Machine).** Procesa los pedidos y las restricciones de capacidad de los vehículos para generar una solución de asignación y ruteo. Recibe las matrices personalizadas obtenidas previamente mediante OSRM o generadas por el mecanismo de respaldo.
 
-## Instalación
+La comunicación con VROOM se realiza mediante solicitudes HTTP. La aplicación utiliza por defecto el endpoint local `http://localhost:3000`, mientras que OSRM utiliza el servicio público `https://router.project-osrm.org`.
 
-Desde la carpeta raíz del repositorio, crea y activa un entorno virtual (opcional, pero recomendado):
+Si OSRM no responde, la aplicación genera una matriz aproximada mediante la distancia geodésica entre coordenadas y un supuesto de velocidad de 25 km/h. Esta matriz no representa tiempos reales de circulación por carretera y los resultados obtenidos deben interpretarse como aproximaciones.
 
-```bash
-py -m venv .venv
-.venv\Scripts\activate
-```
+## 4. Datos demostrativos y escenario de prueba
 
-Instala las dependencias:
+El repositorio incorpora un conjunto de 30 pedidos sintéticos identificado como escenario E1. Los registros incluyen identificadores, destinos, coordenadas geográficas, cargas y tiempos de servicio.
 
-```bash
-py -m pip install -r requirements.txt
-```
+Los parámetros de referencia del escenario son:
 
-## Iniciar VROOM con Docker
+| Parámetro | Valor |
+|---|---:|
+| Cantidad de pedidos | 30 |
+| Demanda total | 118 unidades |
+| Cantidad de vehículos | 4 |
+| Capacidad individual | 30 unidades |
+| Capacidad total de la flota | 120 unidades |
+| Margen de capacidad disponible | 2 unidades |
 
-Abre Docker Desktop y espera a que el motor esté activo. Después ejecuta en PowerShell:
+Para reproducir este escenario, se deben configurar cuatro vehículos con una capacidad individual de 30 unidades cada uno.
 
-```powershell
-docker run -d --name sirut-vroom -p 3000:3000 ghcr.io/vroom-project/vroom-docker:v1.15.0
-```
+Los identificadores, destinos, coordenadas, cargas y tiempos de servicio del conjunto de demostración son sintéticos. No representan operaciones, clientes, direcciones ni ubicaciones reales de la empresa estudiada.
 
-Comprueba que el contenedor esté activo:
+Los resultados obtenidos con este conjunto tienen finalidad demostrativa y de comprobación funcional. No constituyen evidencia de mejoras operativas reales.
 
-```powershell
-docker ps
-```
+## 5. Criterios de comparación de rutas
 
-La aplicación obtiene la matriz de tiempos y distancias desde OSRM y la envía a VROOM como matrices personalizadas. VROOM se utiliza como motor de optimización; OSRM proporciona la matriz de red vial.
+La aplicación utiliza dos enfoques de planificación:
 
-Para detener y volver a iniciar el contenedor:
+**Secuencia de referencia por vecino más cercano.**
 
-```powershell
-docker stop sirut-vroom
-docker start sirut-vroom
-```
+Construye un recorrido único, seleccionando sucesivamente el destino más próximo según la matriz de duración disponible. Esta secuencia constituye una heurística de referencia y no incorpora una distribución de pedidos entre varios vehículos.
 
-Para eliminarlo:
+**Solución de flota mediante VROOM.**
 
-```powershell
-docker rm -f sirut-vroom
-```
+Procesa los pedidos considerando las capacidades individuales de los vehículos y genera las rutas correspondientes. La aplicación comprueba que todos los pedidos sean asignados exactamente una vez y no presenta como válida una solución incompleta o con pedidos sin asignar.
 
-Si el nombre `sirut-vroom` ya está ocupado por un contenedor anterior, comprueba su estado o elimínalo antes de crear uno nuevo.
+La comparación requiere considerar que ambos enfoques tienen alcances operativos diferentes. La referencia concentra todos los pedidos en una sola ruta, mientras que VROOM puede distribuirlos entre varios vehículos que operan simultáneamente.
 
-## Ejecutar SIRUT
+Por esta razón, el tiempo estimado de finalización de la flota se calcula tomando la duración de la ruta más larga. La distancia total de la flota corresponde a la suma de las distancias recorridas por los vehículos utilizados.
 
-En otra terminal, desde la carpeta raíz del proyecto:
+La duración operativa de cada ruta se reconstruye mediante la siguiente expresión:
 
-```powershell
-py -m streamlit run app.py
-```
-
-La URL local de VROOM es `http://localhost:3000`. Puede modificarse desde el campo correspondiente en la barra lateral. La URL de OSRM se puede configurar mediante la variable de entorno `OSRM_URL`; VROOM, mediante `VROOM_URL`.
-
-## Prueba de funcionamiento
-
-1. Inicia Docker y confirma que el contenedor VROOM está activo.
-2. Ejecuta la aplicación Streamlit.
-3. Mantén el conjunto de cinco pedidos sintéticos.
-4. Configura un vehículo con capacidad de 30 unidades para reproducir el escenario demostrativo inicial; la demanda total del CSV es de 22 unidades.
-5. Pulsa **Comparar secuencia de referencia y solución VROOM**.
-6. Verifica que el estado confirme la respuesta de VROOM y que los cinco pedidos estén asignados una sola vez.
-7. Revisa la secuencia, las métricas y el archivo Excel exportado.
-
-La ejecución satisfactoria de estas comprobaciones debe documentarse con evidencia obtenida en el entorno real. La inclusión de estas instrucciones en el repositorio no constituye, por sí misma, evidencia de que la integración Docker–VROOM–OSRM haya sido ejecutada y validada.
-
-## Interpretación de resultados
-
-La secuencia de vecino más cercano es una heurística de referencia. VROOM genera una solución heurística según los pedidos, la matriz y las restricciones suministradas; no debe presentarse como garantía de óptimo global.
-
-Los resultados obtenidos con el CSV incluido corresponden a una demostración con datos sintéticos. No prueban una reducción real de tiempos ni una mejora operativa en la empresa estudiada.
+**Duración de ruta = tiempo de conducción + tiempo de servicio.
